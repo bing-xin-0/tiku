@@ -136,6 +136,28 @@ public class QuizHistory {
         return records.containsKey(number) && records.get(number).answered;
     }
 
+    /**
+     * 是否算错题。
+     * 填空/简答题不自动判分，correct 恒为 false，不能当成错题，
+     * 否则错题本会把所有答过的主观题都收进去。
+     */
+    public boolean isWrong(String number) {
+        Record r = records.get(number);
+        if (r == null || !r.answered) return false;
+        String c = r.category == null ? "" : r.category;
+        if (c.equals("填空题") || c.equals("简答题")) return false;
+        return !r.correct;
+    }
+
+    /** 错题数量 */
+    public int wrongCount() {
+        int n = 0;
+        for (Map.Entry<String, Record> e : records.entrySet()) {
+            if (isWrong(e.getKey())) n++;
+        }
+        return n;
+    }
+
     /** 取某题记录（可能为 null） */
     public Record get(String number) {
         return records.get(number);

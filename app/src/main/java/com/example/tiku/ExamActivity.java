@@ -13,6 +13,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,11 +48,15 @@ public class ExamActivity extends AppCompatActivity {
     private int cur = 0;
     private double scorePer = 2.0;
 
-    private static final int COLOR_UNANSWERED = 0xFF9E9E9E; // 灰
-    private static final int COLOR_CORRECT = 0xFF4CAF50;     // 绿
-    private static final int COLOR_WRONG = 0xFFF44336;       // 红
-    private static final int COLOR_TEXT_CORRECT = 0xFF2E7D32; // 深绿文字
-    private static final int COLOR_TEXT_WRONG = 0xFFC62828;   // 深红文字
+    // 从资源取色，夜间模式下自动切换
+    private int colorUnanswered;
+    private int colorCorrect;
+    private int colorWrong;
+    private int colorTextCorrect;
+    private int colorTextWrong;
+    private int colorManual;
+    private int colorChipText;
+    private float fontScale = 1f;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -81,6 +86,18 @@ public class ExamActivity extends AppCompatActivity {
         btnFinish = findViewById(R.id.btn_finish);
         tvSummary = findViewById(R.id.tv_exam_summary);
         tvResult = findViewById(R.id.tv_exam_result);
+
+        colorUnanswered = ContextCompat.getColor(this, R.color.chip_unanswered);
+        colorCorrect = ContextCompat.getColor(this, R.color.chip_correct);
+        colorWrong = ContextCompat.getColor(this, R.color.chip_wrong);
+        colorManual = ContextCompat.getColor(this, R.color.chip_manual);
+        colorChipText = ContextCompat.getColor(this, R.color.chip_text);
+        colorTextCorrect = ContextCompat.getColor(this, R.color.grade_correct);
+        colorTextWrong = ContextCompat.getColor(this, R.color.grade_wrong);
+        fontScale = Settings.fontScale(this);
+        etAnswer.setTextSize(16 * fontScale);
+        tvResult.setTextSize(15 * fontScale);
+        tvSummary.setTextSize(15 * fontScale);
 
         allList = QuestionBank.loadCurrentQuestions(this);
 
@@ -151,19 +168,19 @@ public class ExamActivity extends AppCompatActivity {
             TextView box = new TextView(this);
             box.setText(String.valueOf(i + 1));
             box.setTextSize(14);
-            box.setTextColor(0xFFFFFFFF);
+            box.setTextColor(colorChipText);
             box.setGravity(android.view.Gravity.CENTER);
             box.setPadding(dp(4), dp(2), dp(4), dp(2));
-            int color = COLOR_UNANSWERED;
+            int color = colorUnanswered;
             if (submitted) {
                 Question q = paper.get(i);
                 String cat = q.getCategory();
                 boolean auto = cat.equals("单选题") || cat.equals("多选题") || cat.equals("判断题");
                 boolean hasRight = q.getRightAnswer() != null && !q.getRightAnswer().isEmpty();
                 if (auto && hasRight) {
-                    color = resultCorrect[i] ? COLOR_CORRECT : COLOR_WRONG;
+                    color = resultCorrect[i] ? colorCorrect : colorWrong;
                 } else {
-                    color = 0xFF9E9E9E; // 填空/简答/无答案：灰
+                    color = colorManual; // 填空/简答/无答案：灰
                 }
             }
             box.setBackgroundColor(color);
@@ -188,6 +205,7 @@ public class ExamActivity extends AppCompatActivity {
         Question q = paper.get(cur);
         tvQuestion.setText("第 " + (cur + 1) + " / " + paper.size() + " 题\n"
                 + q.getTypeHeader() + "\n" + q.getTitle());
+        tvQuestion.setTextSize(17 * fontScale);
         ImageUtil.fill(this, llImages, q.getImgs());
 
         String cat = q.getCategory();
@@ -201,13 +219,13 @@ public class ExamActivity extends AppCompatActivity {
                 if (isMulti) {
                     CheckBox cb = new CheckBox(this);
                     cb.setText(text);
-                    cb.setTextSize(16);
+                    cb.setTextSize(16 * fontScale);
                     cb.setEnabled(!submitted);
                     rgOptions.addView(cb);
                 } else {
                     RadioButton rb = new RadioButton(this);
                     rb.setText(text);
-                    rb.setTextSize(16);
+                    rb.setTextSize(16 * fontScale);
                     rb.setEnabled(!submitted);
                     rgOptions.addView(rb);
                 }
@@ -247,17 +265,17 @@ public class ExamActivity extends AppCompatActivity {
         int color;
         if (auto && hasRight) {
             boolean ok = resultCorrect[cur];
-            color = ok ? COLOR_TEXT_CORRECT : COLOR_TEXT_WRONG;
+            color = ok ? colorTextCorrect : colorTextWrong;
             line = (ok ? "✅ 正确" : "❌ 错误")
                     + "　你答：" + (user.isEmpty() ? "（未答）" : user)
                     + "　正确答案：" + right;
         } else if (cat.equals("填空题") || cat.equals("简答题")) {
-            color = 0xFF9E9E9E;
+            color = colorManual;
             line = "📝 你答：" + (user.isEmpty() ? "（未答）" : user)
                     + "　参考答案：" + (hasRight ? right : "（无）")
                     + "（请人工对照）";
         } else {
-            color = 0xFF9E9E9E;
+            color = colorManual;
             line = "⚠ 你答：" + (user.isEmpty() ? "（未答）" : user) + "　（该题无标准答案）";
         }
         tvResult.setTextColor(color);
@@ -267,7 +285,7 @@ public class ExamActivity extends AppCompatActivity {
     private void addRadio(String text) {
         RadioButton rb = new RadioButton(this);
         rb.setText(text);
-        rb.setTextSize(16);
+        rb.setTextSize(16 * fontScale);
         rgOptions.addView(rb);
     }
 

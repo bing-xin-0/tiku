@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Tiku" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- DayNight：可跟随系统，也可由 Settings 强制浅色/深色 -->
+    <style name="Theme.Tiku" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorAccent">@color/accent</item>
+        <item name="colorPrimary">@color/accent</item>
+    </style>
 </resources>

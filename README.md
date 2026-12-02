@@ -8,8 +8,11 @@
 
 - **多题库**：`assets` 目录下每个 `.json` 就是一个题库，App 内可随时切换，文件名即题库名
 - **顺序答题**：逐题作答，提交后立即显示对错与解析；题目目录用颜色标记答题状态（绿=对、红=错、灰=待人工对照），点编号可跳转
+- **错题本**：做错的单选/多选/判断题自动收录，可单独刷（填空、简答不自动判分，不计入）
+- **筛选**：按题型过滤，或「只看错题」；筛选后的范围独立记忆进度
 - **考试抽考**：按题型分别指定抽取数量随机组卷，可前后翻页修改，交卷后自动判分（客观题）并高亮每题结果
-- **搜索**：支持题号精确搜索与题干模糊搜索
+- **搜索**：题号精确搜索与题干模糊搜索，结果卡片化，点击直接进入该题作答
+- **夜间模式与字号**：跟随系统 / 浅色 / 深色三档，字号小 / 标准 / 大三档
 - **进度保存**：答题历史按题库隔离存储，切换题库互不干扰
 
 支持的题型：单选题、多选题、判断题、填空题、简答题。
@@ -104,17 +107,22 @@ app/src/main/
 ├── assets/                     题库（运行时枚举根目录下所有 .json）
 │   └── images/                 题目配图
 ├── java/com/example/tiku/
-│   ├── MainActivity.java       首页：搜索 + 入口
+│   ├── MainActivity.java       首页：搜索 + 入口 + 显示设置
 │   ├── BankSelectActivity.java 题库切换
-│   ├── QuizActivity.java       顺序答题（含题目目录）
+│   ├── QuizActivity.java       顺序答题（筛选、错题本、题目目录）
 │   ├── ExamActivity.java       随机组卷考试
 │   ├── QuestionBank.java       assets 题库枚举 / 当前题库 / 加载
 │   ├── QuizHistory.java        答题历史（按题库隔离持久化）
 │   ├── QuizUtil.java           判分逻辑
 │   ├── JsonUtil.java           题库 JSON 解析
+│   ├── RichText.java           解析文本的 Markdown/LaTeX 轻量渲染
 │   ├── ImageUtil.java          配图加载
+│   ├── Settings.java           夜间模式与字号设置
+│   ├── TikuApp.java            Application：启动时应用夜间模式
 │   └── Question.java           题目模型
-└── res/layout/                 四个界面布局
+└── res/
+    ├── layout/                 界面与弹窗布局
+    └── values-night/           夜间模式配色
 templates/
 └── question-bank.example.json  题库格式模板
 ```

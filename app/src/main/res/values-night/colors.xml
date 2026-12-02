@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 夜间模式下的语义色。背景色由 DayNight 主题提供，这里只覆盖自绘部分 -->
+    <color name="accent">#FF7FA8F0</color>
+
+    <color name="chip_text">#FFFFFFFF</color>
+    <color name="chip_unanswered">#FF455A64</color>
+    <color name="chip_correct">#FF2E7D32</color>
+    <color name="chip_wrong">#FFB71C1C</color>
+    <color name="chip_manual">#FF5F5F5F</color>
+    <color name="chip_current_bg">#FFFFFFFF</color>
+    <color name="chip_current_text">#FF000000</color>
+
+    <color name="grade_correct">#FF81C784</color>
+    <color name="grade_wrong">#FFE57373</color>
+
+    <color name="text_secondary">#FFAAAAAA</color>
+    <color name="divider">#1FFFFFFF</color>
+</resources>
