@@ -2,6 +2,7 @@ package com.example.tiku;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.SpannableStringBuilder;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.RadioGroup;
@@ -120,7 +121,8 @@ public class MainActivity extends AppCompatActivity {
             tvResult.setText("未找到题目");
             return;
         }
-        StringBuilder sb = new StringBuilder();
+        // 用 SpannableStringBuilder 才能保留解析里的粗体等样式
+        SpannableStringBuilder sb = new SpannableStringBuilder();
         for (Question q : data) {
             sb.append("【题号：").append(q.getNumber()).append("】\n");
             sb.append(q.getTypeHeader()).append("\n");
@@ -129,7 +131,7 @@ public class MainActivity extends AppCompatActivity {
                 sb.append(Question.formatOption(opt)).append("\n");
             }
             sb.append("✅ 正确答案：").append(q.getRightAnswer()).append("\n");
-            sb.append("📖 解析：").append(q.getExplain()).append("\n\n");
+            sb.append("📖 解析：\n").append(RichText.render(q.getExplain())).append("\n\n");
         }
         tvResult.setText(sb);
     }

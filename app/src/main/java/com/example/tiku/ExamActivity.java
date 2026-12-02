@@ -9,7 +9,9 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +24,10 @@ public class ExamActivity extends AppCompatActivity {
 
     private EditText etSingle, etMulti, etJudge, etFill, etEssay, etScore;
     private Button btnStart;
+    private Button btnSetupToggle;
+    private LinearLayout llSetup;
+    private LinearLayout llQuiz;
+    private ScrollView svExam;
     private TextView tvCatalogTitle;
     private HorizontalScrollView hsCatalog;
     private LinearLayout llCatalog;
@@ -59,6 +65,10 @@ public class ExamActivity extends AppCompatActivity {
         etEssay = findViewById(R.id.et_essay);
         etScore = findViewById(R.id.et_score);
         btnStart = findViewById(R.id.btn_start);
+        btnSetupToggle = findViewById(R.id.btn_setup_toggle);
+        llSetup = findViewById(R.id.ll_setup);
+        llQuiz = findViewById(R.id.ll_quiz);
+        svExam = findViewById(R.id.sv_exam);
         tvCatalogTitle = findViewById(R.id.tv_catalog_title);
         hsCatalog = findViewById(R.id.hs_catalog);
         llCatalog = findViewById(R.id.ll_catalog);
@@ -75,6 +85,13 @@ public class ExamActivity extends AppCompatActivity {
         allList = QuestionBank.loadCurrentQuestions(this);
 
         btnStart.setOnClickListener(v -> startExam());
+        btnSetupToggle.setOnClickListener(v -> {
+            // 回到抽题设置，收起当前卷子
+            llQuiz.setVisibility(View.GONE);
+            btnSetupToggle.setVisibility(View.GONE);
+            llSetup.setVisibility(View.VISIBLE);
+            svExam.post(() -> svExam.smoothScrollTo(0, 0));
+        });
         btnPrev.setOnClickListener(v -> { if (cur > 0) { saveCurrent(); cur--; showQuestion(); } });
         btnNext.setOnClickListener(v -> { if (cur < paper.size() - 1) { saveCurrent(); cur++; showQuestion(); } });
         btnFinish.setOnClickListener(v -> finishExam());
@@ -96,9 +113,16 @@ public class ExamActivity extends AppCompatActivity {
         paper.addAll(QuizUtil.pickRandom(allList, "简答题", essay));
 
         if (paper.isEmpty()) {
-            tvResult.setText("请至少设置一种题型数量");
+            // 答题区此时是隐藏的，用 Toast 提示才看得见
+            Toast.makeText(this, "请至少设置一种题型数量", Toast.LENGTH_SHORT).show();
             return;
         }
+
+        // 进入答题态：收起设置面板，露出卷子
+        llSetup.setVisibility(View.GONE);
+        llQuiz.setVisibility(View.VISIBLE);
+        btnSetupToggle.setVisibility(View.VISIBLE);
+        svExam.post(() -> svExam.smoothScrollTo(0, 0));
 
         userAnswers = new ArrayList<>();
         for (int i = 0; i < paper.size(); i++) userAnswers.add("");

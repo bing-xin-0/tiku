@@ -33,13 +33,19 @@ public class QuizActivity extends AppCompatActivity {
     private Button btnSubmit;
     private TextView tvFeedback;
     private Button btnNext;
+    private Button btnPrev;
     private Button btnCatalog;
+    private ScrollView svQuiz;
 
     private List<Question> allList;
     private QuizHistory history;
+    private String bankName = "";
     private int index = 0;
     private boolean answered = false;
     private boolean showingHistoryAnswer = false; // 当前题是否在展示"已答过的历史反馈"
+
+    /** 顺序答题的进度记忆：每个题库记一个上次停留的位置 */
+    private static final String PROGRESS_PREFS = "quiz_progress";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,34 +60,57 @@ public class QuizActivity extends AppCompatActivity {
         btnSubmit = findViewById(R.id.btn_submit);
         tvFeedback = findViewById(R.id.tv_feedback);
         btnNext = findViewById(R.id.btn_next);
+        btnPrev = findViewById(R.id.btn_prev);
         btnCatalog = findViewById(R.id.btn_catalog);
+        svQuiz = findViewById(R.id.sv_quiz);
 
         // 历史按题库隔离：不同题库的题号会重复，混在一起会串味
-        String bank = QuestionBank.getCurrentBank(this);
-        allList = QuestionBank.loadQuestions(this, bank);
-        history = new QuizHistory(this, bank);
+        bankName = QuestionBank.getCurrentBank(this);
+        allList = QuestionBank.loadQuestions(this, bankName);
+        history = new QuizHistory(this, bankName);
         if (allList.isEmpty()) {
             tvProgress.setText("题库为空");
             return;
         }
 
+        // 恢复上次停留的位置（答完全部后从头开始）
+        int saved = getSharedPreferences(PROGRESS_PREFS, MODE_PRIVATE).getInt(keyOfPos(), 0);
+        index = (saved >= 0 && saved < allList.size()) ? saved : 0;
+
         btnSubmit.setOnClickListener(v -> submit());
         btnNext.setOnClickListener(v -> next());
+        btnPrev.setOnClickListener(v -> prev());
         btnCatalog.setOnClickListener(v -> showCatalog());
 
         showQuestion();
     }
 
+    private String keyOfPos() {
+        return "pos_" + bankName;
+    }
+
+    private void savePos() {
+        getSharedPreferences(PROGRESS_PREFS, MODE_PRIVATE)
+                .edit().putInt(keyOfPos(), index).apply();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        savePos();
+    }
+
     private void showQuestion() {
         if (index >= allList.size()) {
             tvProgress.setText("答题完成！");
-            tvQuestion.setText("恭喜，已完成全部 " + allList.size() + " 道题的顺序作答。");
+            tvQuestion.setText("恭喜，已完成全部 " + allList.size() + " 道题的顺序作答。\n点「上一题」可以回看。");
             ImageUtil.fill(this, llImages, null);
             rgOptions.removeAllViews();
             etAnswer.setVisibility(View.GONE);
             btnSubmit.setVisibility(View.GONE);
             tvFeedback.setText("");
-            btnNext.setVisibility(View.GONE);
+            btnNext.setEnabled(false);
+            btnPrev.setEnabled(true);
             return;
         }
         answered = false;
@@ -126,7 +155,8 @@ public class QuizActivity extends AppCompatActivity {
 
         btnSubmit.setText("提交答案");
         btnSubmit.setVisibility(View.VISIBLE);
-        btnNext.setVisibility(View.GONE);
+        btnNext.setEnabled(false);
+        btnPrev.setEnabled(index > 0);
         tvFeedback.setText("");
 
         // 回填历史：若该题答过，显示上次答案与判分，可重新作答覆盖
@@ -139,7 +169,8 @@ public class QuizActivity extends AppCompatActivity {
             }
             showingHistoryAnswer = true;
             tvFeedback.setText(buildHistoryFeedback(q, rec));
-            // 保留提交按钮以便重新作答
+            // 保留提交按钮以便重新作答；既然答过，也允许直接翻页
+            btnNext.setEnabled(true);
         }
     }
 
@@ -210,8 +241,8 @@ public class QuizActivity extends AppCompatActivity {
             fb.append("📝 你答：").append(user.isEmpty() ? "（未作答）" : user).append("\n");
             fb.append(autoCorrect ? "✅ 回答正确！" : "❌ 回答错误，正确答案：" + right).append("\n");
         }
-        fb.append("\n📖 解析：").append(q.getExplain());
-        tvFeedback.setText(fb);
+        fb.append("\n\n📖 解析：\n").append(q.getExplain() == null ? "" : q.getExplain());
+        tvFeedback.setText(RichText.render(fb.toString()));
 
         // 保存历史（填空题/简答题 correct 恒 false，仅记录已答与答案）
         history.record(q, autoCorrect, user);
@@ -220,7 +251,16 @@ public class QuizActivity extends AppCompatActivity {
         answered = true;
         showingHistoryAnswer = false;
         btnSubmit.setVisibility(View.GONE);
-        btnNext.setVisibility(View.VISIBLE);
+        btnNext.setEnabled(true);
+        scrollToFeedback();
+    }
+
+    /** 提交后把反馈滚进视野，否则对错和解析都在屏幕外 */
+    private void scrollToFeedback() {
+        svQuiz.postDelayed(() -> {
+            int y = Math.max(0, tvFeedback.getTop() - dp(8));
+            svQuiz.smoothScrollTo(0, y);
+        }, 60);
     }
 
     private String getUserAnswer(Question q) {
@@ -253,8 +293,23 @@ public class QuizActivity extends AppCompatActivity {
     }
 
     private void next() {
+        if (index >= allList.size()) return;
         index++;
+        savePos();
         showQuestion();
+        scrollToTop();
+    }
+
+    private void prev() {
+        if (index <= 0) return;
+        index--;
+        savePos();
+        showQuestion();
+        scrollToTop();
+    }
+
+    private void scrollToTop() {
+        svQuiz.post(() -> svQuiz.smoothScrollTo(0, 0));
     }
 
     /** 目录：小方框网格展示全部题目答题状态，点击编号自动关窗并跳转；附「清除历史」 */
@@ -304,8 +359,10 @@ public class QuizActivity extends AppCompatActivity {
             final int target = i;
             box.setOnClickListener(v -> {
                 index = target;
+                savePos();
                 if (holder[0] != null) holder[0].dismiss();
                 showQuestion();
+                scrollToTop();
             });
         }
 
