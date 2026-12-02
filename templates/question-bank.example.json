@@ -1,0 +1,76 @@
+[
+  {
+    "number": "1",
+    "type": "(单选题)",
+    "title": "示例：下列哪个选项是正确答案？",
+    "options": [
+      "A. 这是选项 A",
+      "B. 这是选项 B",
+      "C. 这是选项 C",
+      "D. 这是选项 D"
+    ],
+    "right_answer": "B",
+    "explain": "这里填解析。单选题的 right_answer 必须是单个大写字母，且与某个选项开头的字母一致。",
+    "imgs": []
+  },
+  {
+    "number": "2",
+    "type": "(多选题)",
+    "title": "示例：以下哪些选项是正确的？（多选）",
+    "options": [
+      "A. 正确选项一",
+      "B. 错误选项",
+      "C. 正确选项二",
+      "D. 正确选项三"
+    ],
+    "right_answer": "ACD",
+    "explain": "多选题的 right_answer 是不含分隔符的大写字母串，顺序无所谓，写成 ACD 或 ADC 效果一样。判分时要求选项集合完全一致才算对。",
+    "imgs": []
+  },
+  {
+    "number": "3",
+    "type": "(判断题)",
+    "title": "示例：判断题的选项固定写成「对 / 错」两个。",
+    "options": [
+      "对",
+      "错"
+    ],
+    "right_answer": "对",
+    "explain": "判断题的 options 必须是 [\"对\", \"错\"]，right_answer 填 \"对\" 或 \"错\"。也兼容 [\"A. 对\", \"B. 错\"] + \"A\"/\"B\" 的旧写法。",
+    "imgs": []
+  },
+  {
+    "number": "4",
+    "type": "(填空题)",
+    "title": "示例：HTTP 的默认端口号是 ____。",
+    "options": [],
+    "right_answer": "80",
+    "explain": "填空题不自动判分，提交后会展示你的答案和这里的参考答案，由你自己对照。options 留空数组。",
+    "imgs": []
+  },
+  {
+    "number": "5",
+    "type": "(简答题)",
+    "title": "示例：简述 TCP 三次握手的过程。",
+    "options": [],
+    "right_answer": "客户端发送 SYN；服务端回复 SYN+ACK；客户端再回 ACK，连接建立。",
+    "explain": "简答题同样不自动判分。right_answer 放参考答案，explain 放补充说明，两者都会在提交后显示。",
+    "imgs": []
+  },
+  {
+    "number": "6",
+    "type": "(单选题, 带图示例)",
+    "title": "示例：题干里引用了配图，下图共有几个节点？",
+    "options": [
+      "A. 3 个",
+      "B. 4 个",
+      "C. 5 个",
+      "D. 6 个"
+    ],
+    "right_answer": "C",
+    "explain": "imgs 里写 assets 目录下的相对路径。图片放到 app/src/main/assets/images/ 下，这里就填 images/文件名。",
+    "imgs": [
+      "images/example.png"
+    ]
+  }
+]

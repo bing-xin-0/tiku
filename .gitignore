@@ -1,0 +1,41 @@
+# ========== 构建产物 ==========
+.gradle/
+build/
+/captures
+.externalNativeBuild
+.cxx
+.kotlin/
+
+# ========== 本机配置（含绝对路径，绝对不能提交）==========
+local.properties
+
+# ========== IDE 本地状态 ==========
+# 整个 .idea 都是本机状态：设备序列号、JDK 绑定、旧机器路径等
+# 删掉不影响工程，Android Studio 重新打开会自动生成
+.idea/
+*.iml
+
+# ========== 签名与发布产物 ==========
+# 已签名的 APK、R8 mapping、签名文件一律不提交
+/app/release/
+*.jks
+*.keystore
+*.p12
+*.pepk
+
+# ========== 题库内容（有版权，仅本地使用）==========
+# 本仓库只开源答题引擎，不带题库。
+# 逐个列出而不是用 *.json 通配，以后要公开某个题库删掉对应行即可。
+/app/src/main/assets/chaoxing_with_explain.json
+/app/src/main/assets/computer_network.json
+/app/src/main/assets/data_mining_ml.json
+/app/src/main/assets/question_bank.json
+/app/src/main/assets/images/
+
+# ========== 本地工作目录 ==========
+# 项目记忆、题库备份、导入脚本等，属本地资料，不入库
+.workbuddy/
+
+# ========== 系统 ==========
+.DS_Store
+Thumbs.db

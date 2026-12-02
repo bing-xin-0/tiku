@@ -1,0 +1,350 @@
+package com.example.tiku;
+
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.TextView;
+import androidx.appcompat.app.AppCompatActivity;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 考试抽考模式：从各题型中随机抽取若干题组成"卷子"，
+ * 逐题作答，可回看修改，交卷后自动评分（客观题）并展示每题结果。
+ */
+public class ExamActivity extends AppCompatActivity {
+
+    private EditText etSingle, etMulti, etJudge, etFill, etEssay, etScore;
+    private Button btnStart;
+    private TextView tvCatalogTitle;
+    private HorizontalScrollView hsCatalog;
+    private LinearLayout llCatalog;
+    private TextView tvQuestion;
+    private LinearLayout llImages;
+    private RadioGroup rgOptions;
+    private EditText etAnswer;
+    private Button btnPrev, btnNext, btnFinish;
+    private TextView tvSummary;
+    private TextView tvResult;
+
+    private List<Question> allList;
+    private List<Question> paper = new ArrayList<>();
+    private List<String> userAnswers = new ArrayList<>();
+    private boolean[] resultCorrect;   // 每题是否答对（交卷后有效；填空/简答=未判）
+    private boolean submitted = false;
+    private int cur = 0;
+    private double scorePer = 2.0;
+
+    private static final int COLOR_UNANSWERED = 0xFF9E9E9E; // 灰
+    private static final int COLOR_CORRECT = 0xFF4CAF50;     // 绿
+    private static final int COLOR_WRONG = 0xFFF44336;       // 红
+    private static final int COLOR_TEXT_CORRECT = 0xFF2E7D32; // 深绿文字
+    private static final int COLOR_TEXT_WRONG = 0xFFC62828;   // 深红文字
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_exam);
+
+        etSingle = findViewById(R.id.et_single);
+        etMulti = findViewById(R.id.et_multi);
+        etJudge = findViewById(R.id.et_judge);
+        etFill = findViewById(R.id.et_fill);
+        etEssay = findViewById(R.id.et_essay);
+        etScore = findViewById(R.id.et_score);
+        btnStart = findViewById(R.id.btn_start);
+        tvCatalogTitle = findViewById(R.id.tv_catalog_title);
+        hsCatalog = findViewById(R.id.hs_catalog);
+        llCatalog = findViewById(R.id.ll_catalog);
+        tvQuestion = findViewById(R.id.tv_exam_question);
+        llImages = findViewById(R.id.ll_exam_images);
+        rgOptions = findViewById(R.id.rg_exam_options);
+        etAnswer = findViewById(R.id.et_exam_answer);
+        btnPrev = findViewById(R.id.btn_prev);
+        btnNext = findViewById(R.id.btn_exam_next);
+        btnFinish = findViewById(R.id.btn_finish);
+        tvSummary = findViewById(R.id.tv_exam_summary);
+        tvResult = findViewById(R.id.tv_exam_result);
+
+        allList = QuestionBank.loadCurrentQuestions(this);
+
+        btnStart.setOnClickListener(v -> startExam());
+        btnPrev.setOnClickListener(v -> { if (cur > 0) { saveCurrent(); cur--; showQuestion(); } });
+        btnNext.setOnClickListener(v -> { if (cur < paper.size() - 1) { saveCurrent(); cur++; showQuestion(); } });
+        btnFinish.setOnClickListener(v -> finishExam());
+    }
+
+    private void startExam() {
+        int single = parseInt(etSingle);
+        int multi = parseInt(etMulti);
+        int judge = parseInt(etJudge);
+        int fill = parseInt(etFill);
+        int essay = parseInt(etEssay);
+        scorePer = parseDouble(etScore, 2.0);
+
+        paper = new ArrayList<>();
+        paper.addAll(QuizUtil.pickRandom(allList, "单选题", single));
+        paper.addAll(QuizUtil.pickRandom(allList, "多选题", multi));
+        paper.addAll(QuizUtil.pickRandom(allList, "判断题", judge));
+        paper.addAll(QuizUtil.pickRandom(allList, "填空题", fill));
+        paper.addAll(QuizUtil.pickRandom(allList, "简答题", essay));
+
+        if (paper.isEmpty()) {
+            tvResult.setText("请至少设置一种题型数量");
+            return;
+        }
+
+        userAnswers = new ArrayList<>();
+        for (int i = 0; i < paper.size(); i++) userAnswers.add("");
+        resultCorrect = new boolean[paper.size()];
+        submitted = false;
+        btnFinish.setEnabled(true);
+        cur = 0;
+        tvResult.setText("");
+        tvSummary.setText("");
+        showCatalogTitle();
+        rebuildCatalog();
+        showQuestion();
+    }
+
+    /** 显示目录标题 + 目录容器 */
+    private void showCatalogTitle() {
+        tvCatalogTitle.setVisibility(View.VISIBLE);
+        hsCatalog.setVisibility(View.VISIBLE);
+    }
+
+    /** 重建题目编号小方框目录（交卷前灰，交卷后按对错绿/红） */
+    private void rebuildCatalog() {
+        llCatalog.removeAllViews();
+        for (int i = 0; i < paper.size(); i++) {
+            final int target = i;
+            TextView box = new TextView(this);
+            box.setText(String.valueOf(i + 1));
+            box.setTextSize(14);
+            box.setTextColor(0xFFFFFFFF);
+            box.setGravity(android.view.Gravity.CENTER);
+            box.setPadding(dp(4), dp(2), dp(4), dp(2));
+            int color = COLOR_UNANSWERED;
+            if (submitted) {
+                Question q = paper.get(i);
+                String cat = q.getCategory();
+                boolean auto = cat.equals("单选题") || cat.equals("多选题") || cat.equals("判断题");
+                boolean hasRight = q.getRightAnswer() != null && !q.getRightAnswer().isEmpty();
+                if (auto && hasRight) {
+                    color = resultCorrect[i] ? COLOR_CORRECT : COLOR_WRONG;
+                } else {
+                    color = 0xFF9E9E9E; // 填空/简答/无答案：灰
+                }
+            }
+            box.setBackgroundColor(color);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(34), dp(34));
+            lp.setMargins(dp(2), 0, dp(2), 0);
+            llCatalog.addView(box, lp);
+            box.setOnClickListener(v -> {
+                if (cur != target) {
+                    saveCurrent();
+                    cur = target;
+                    showQuestion();
+                }
+            });
+        }
+    }
+
+    private int dp(int v) {
+        return Math.round(getResources().getDisplayMetrics().density * v);
+    }
+
+    private void showQuestion() {
+        Question q = paper.get(cur);
+        tvQuestion.setText("第 " + (cur + 1) + " / " + paper.size() + " 题\n"
+                + q.getTypeHeader() + "\n" + q.getTitle());
+        ImageUtil.fill(this, llImages, q.getImgs());
+
+        String cat = q.getCategory();
+        if (cat.equals("单选题") || cat.equals("多选题") || cat.equals("判断题")) {
+            rgOptions.setVisibility(View.VISIBLE);
+            etAnswer.setVisibility(View.GONE);
+            rgOptions.removeAllViews();
+            boolean isMulti = cat.equals("多选题");
+            for (String opt : q.getOptions()) {
+                String text = Question.formatOption(opt);
+                if (isMulti) {
+                    CheckBox cb = new CheckBox(this);
+                    cb.setText(text);
+                    cb.setTextSize(16);
+                    cb.setEnabled(!submitted);
+                    rgOptions.addView(cb);
+                } else {
+                    RadioButton rb = new RadioButton(this);
+                    rb.setText(text);
+                    rb.setTextSize(16);
+                    rb.setEnabled(!submitted);
+                    rgOptions.addView(rb);
+                }
+            }
+            if (cat.equals("判断题") && rgOptions.getChildCount() == 0) {
+                addRadio("对");
+                addRadio("错");
+            }
+            restoreSelection(userAnswers.get(cur));
+        } else {
+            rgOptions.setVisibility(View.GONE);
+            rgOptions.removeAllViews();
+            etAnswer.setVisibility(View.VISIBLE);
+            etAnswer.setEnabled(!submitted);
+            etAnswer.setText(userAnswers.get(cur));
+        }
+
+        btnPrev.setEnabled(cur > 0);
+        btnNext.setEnabled(cur < paper.size() - 1);
+
+        if (submitted) {
+            showGradeForCurrent(q);
+        } else {
+            tvResult.setText("");
+        }
+    }
+
+    /** 交卷后：在题面上方显示本判分（绿/红）+ 你的答案 + 正确答案 */
+    private void showGradeForCurrent(Question q) {
+        String cat = q.getCategory();
+        String user = userAnswers.get(cur);
+        String right = q.getRightAnswer() == null ? "" : q.getRightAnswer();
+        boolean auto = cat.equals("单选题") || cat.equals("多选题") || cat.equals("判断题");
+        boolean hasRight = !right.isEmpty();
+
+        String line;
+        int color;
+        if (auto && hasRight) {
+            boolean ok = resultCorrect[cur];
+            color = ok ? COLOR_TEXT_CORRECT : COLOR_TEXT_WRONG;
+            line = (ok ? "✅ 正确" : "❌ 错误")
+                    + "　你答：" + (user.isEmpty() ? "（未答）" : user)
+                    + "　正确答案：" + right;
+        } else if (cat.equals("填空题") || cat.equals("简答题")) {
+            color = 0xFF9E9E9E;
+            line = "📝 你答：" + (user.isEmpty() ? "（未答）" : user)
+                    + "　参考答案：" + (hasRight ? right : "（无）")
+                    + "（请人工对照）";
+        } else {
+            color = 0xFF9E9E9E;
+            line = "⚠ 你答：" + (user.isEmpty() ? "（未答）" : user) + "　（该题无标准答案）";
+        }
+        tvResult.setTextColor(color);
+        tvResult.setText(line);
+    }
+
+    private void addRadio(String text) {
+        RadioButton rb = new RadioButton(this);
+        rb.setText(text);
+        rb.setTextSize(16);
+        rgOptions.addView(rb);
+    }
+
+    private void restoreSelection(String answer) {
+        if (answer == null || answer.isEmpty()) return;
+        for (int i = 0; i < rgOptions.getChildCount(); i++) {
+            View v = rgOptions.getChildAt(i);
+            String label = labelOf(v);
+            if (label == null) continue;
+            if (answer.contains(label)) {
+                if (v instanceof RadioButton) ((RadioButton) v).setChecked(true);
+                else if (v instanceof CheckBox) ((CheckBox) v).setChecked(true);
+            }
+        }
+    }
+
+    /** 提取选项标签：判断题返回 "对"/"错"，选择题返回 "A" */
+    private String labelOf(View v) {
+        String t;
+        if (v instanceof RadioButton) t = ((RadioButton) v).getText().toString().trim();
+        else if (v instanceof CheckBox) t = ((CheckBox) v).getText().toString().trim();
+        else return null;
+        if (t.equals("对") || t.equals("错")) return t;
+        if (!t.isEmpty() && t.charAt(0) >= 'A' && t.charAt(0) <= 'H') return String.valueOf(t.charAt(0));
+        return null;
+    }
+
+    private void saveCurrent() {
+        if (cur >= paper.size()) return;
+        Question q = paper.get(cur);
+        String cat = q.getCategory();
+        if (cat.equals("填空题") || cat.equals("简答题")) {
+            userAnswers.set(cur, etAnswer.getText().toString().trim());
+        } else {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < rgOptions.getChildCount(); i++) {
+                View v = rgOptions.getChildAt(i);
+                boolean checked = v instanceof RadioButton ? ((RadioButton) v).isChecked()
+                        : v instanceof CheckBox && ((CheckBox) v).isChecked();
+                if (checked) {
+                    String label = labelOf(v);
+                    if (label != null) sb.append(label);
+                }
+            }
+            userAnswers.set(cur, sb.toString());
+        }
+    }
+
+    private void finishExam() {
+        saveCurrent();
+        int total = paper.size();
+        int correct = 0;
+        int autoScored = 0; // 客观题数（可自动判分）
+
+        // 判分所有题，填入 resultCorrect
+        for (int i = 0; i < paper.size(); i++) {
+            Question q = paper.get(i);
+            String user = userAnswers.get(i);
+            String cat = q.getCategory();
+            boolean auto = cat.equals("单选题") || cat.equals("多选题") || cat.equals("判断题");
+            boolean hasRight = q.getRightAnswer() != null && !q.getRightAnswer().isEmpty();
+            resultCorrect[i] = false;
+            if (auto && hasRight) {
+                autoScored++;
+                if (QuizUtil.isCorrect(q, user)) {
+                    resultCorrect[i] = true;
+                    correct++;
+                }
+            }
+        }
+
+        // 回到第 1 题，从头翻阅（每题显示判分）
+        submitted = true;
+        rebuildCatalog();
+        cur = 0;
+        btnFinish.setEnabled(false);
+        showQuestion();
+
+        // 底部显示汇总
+        double score = scorePer * correct;
+        StringBuilder sb = new StringBuilder();
+        sb.append("📋 已交卷！共 ").append(total).append(" 题，每题 ").append(scorePer).append(" 分\n");
+        sb.append("客观题正确 ").append(correct).append("/").append(autoScored)
+                .append("，得分 ").append(score).append(" 分\n");
+        sb.append("（目录中：绿=正确，红=错误，灰=填空/简答/未判）");
+        tvSummary.setText(sb);
+    }
+
+    private int parseInt(EditText et) {
+        try {
+            return Integer.parseInt(et.getText().toString().trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private double parseDouble(EditText et, double def) {
+        try {
+            return Double.parseDouble(et.getText().toString().trim());
+        } catch (NumberFormatException e) {
+            return def;
+        }
+    }
+}
